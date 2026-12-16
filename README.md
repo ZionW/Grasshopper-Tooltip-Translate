@@ -4,11 +4,11 @@ Rhino 9 for macOS 的 Grasshopper 1 與 Grasshopper 2 繁體中文懸停翻譯�
 
 ## 最新版 v0.14
 
-[下載 GH1 與 GH2 安裝包](dist/Grasshopper-Tooltip-Translate-v0.14.zip)
+從 [GitHub Releases](https://github.com/ZionW/Grasshopper-Tooltip-Translate/releases/latest) 下載 macOS 的 `.yak` 套件，在 Finder 雙擊，使用 Rhino 9.2 或相容新版安裝。套件同時包含 GH1 與 GH2。安裝後重啟 Rhino。
 
 ![Tooltip Translate 操作示範](docs/Grasshopper-Tooltip-Demo.gif)
 
-## 使用
+## 手動安裝與使用
 
 在 Display → Translate 拖入 Tooltip Translate，或雙擊空白處搜尋。圖示是雙對話框和雙向箭頭。不必接線。移除同一畫布最後一顆翻譯電池即可停用。分享含此元件的檔案時，收件人也需要安裝對應外掛。請勿同時啟動舊版 GH2Atlas 面板。
 
