@@ -19,3 +19,7 @@ Rhino 9 for macOS 的 Grasshopper 1 與 Grasshopper 2 繁體中文懸停翻譯�
     dotnet build GH2/AtlasTranslate.csproj -c Release
 
 GH1 測試 Divide Curve、Area、Move 的本體與接點。確認原文及數值保留。GH2 測試 Area、Sort、Churn，確認原生提示隱藏、移除最後一顆後關閉翻譯。尚未逐一驗證所有元件或其他 Rhino 版本。
+
+## 語系
+
+右鍵點 Atlas Translate，從「語系 / Language」選擇繁體中文、English、日本語或 한국어。選擇隨電池存進畫布檔。每張畫布放一顆即可。English 使用 Grasshopper 原生提示。日韓文元件用途取自圖鑑，接點專有名詞或原廠詳細說明可能保留英文。

@@ -11,9 +11,10 @@ internal static class Service{
  timer.Elapsed+=(_,_)=>{
  try{
  var c=Editor.Instance?.Canvas;
- bool active=c?.Document?.Objects.Forwards.Any(o=>o is Translate)==true;
+ var node=c?.Document?.Objects.Forwards.OfType<Translate>().OrderBy(o=>o.InstanceId).FirstOrDefault();
+ bool active=node!=null&&node.Language!=1;
  if(active)hover??=new Hover(JsonSerializer.Deserialize<string[][]>(typeof(Service).Assembly.GetManifestResourceStream("AtlasTranslate.atlas.json")));
- hover?.Update(active);
+ if(hover!=null){hover.Language=node?.Language??0;hover.Update(active); }
  }catch(Exception ex){timer.Stop();hover?.Dispose();Rhino.RhinoApp.WriteLine("Atlas Translate: "+ex.Message);}
  };
  timer.Start();

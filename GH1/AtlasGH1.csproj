@@ -6,5 +6,5 @@
 <Reference Include="RhinoCommon" HintPath="$(R)/RhinoCommon.dll" Private="false"/>
 <Reference Include="System.Drawing.Common" HintPath="$(R)/System.Drawing.Common.dll" Private="false"/>
 <Reference Include="System.Windows.Forms" HintPath="$(R)/System.Windows.Forms.dll" Private="false"/>
-<EmbeddedResource Include="entries.json;ports.json"/>
+<EmbeddedResource Include="entries.json;ports.json;locales.json;words.json"/>
 </ItemGroup></Project>

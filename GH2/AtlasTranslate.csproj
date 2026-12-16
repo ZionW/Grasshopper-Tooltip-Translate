@@ -5,5 +5,5 @@
 <Reference Include="Eto" HintPath="$(R)/Eto.dll" Private="false"/>
 <Reference Include="Grasshopper2" HintPath="$(R)/ManagedPlugIns/Grasshopper2Plugin.rhp/Grasshopper2.dll" Private="false"/>
 <Reference Include="GrasshopperIO" HintPath="$(R)/ManagedPlugIns/Grasshopper2Plugin.rhp/GrasshopperIO.dll" Private="false"/>
-<EmbeddedResource Include="atlas.json" />
+<EmbeddedResource Include="atlas.json;locales.json;words.json" />
 </ItemGroup></Project>

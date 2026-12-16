@@ -8,6 +8,23 @@ using System.Text.Json;
 namespace AtlasGH1;
 public sealed class Translate: GH_Component {
  public Translate():base("Atlas Translate","中","中文懸停翻譯，拖入啟用，移除停用。","Display","Atlas"){}
+ internal int Language {get;private set;}
+ protected override void AppendAdditionalComponentMenuItems(System.Windows.Forms.ToolStripDropDown menu){
+  base.AppendAdditionalComponentMenuItems(menu);
+  var choice=new System.Windows.Forms.ToolStripMenuItem("語系 / Language");
+  for(int i=0;i<4;i++){
+   int index=i;
+   choice.DropDownItems.Add(new System.Windows.Forms.ToolStripMenuItem(AtlasLanguage.Labels[i],null,(_,_)=>{
+    RecordUndoEvent("Atlas Language");Language=index;
+   }){Checked=Language==i});
+  }
+  menu.Items.Add(choice);
+ }
+ public override bool Write(GH_IO.Serialization.GH_IWriter writer){writer.SetInt32("AtlasLanguage",Language);return base.Write(writer);}
+ public override bool Read(GH_IO.Serialization.GH_IReader reader){
+  if(reader.ItemExists("AtlasLanguage"))Language=Math.Clamp(reader.GetInt32("AtlasLanguage"),0,3);
+  return base.Read(reader);
+ }
  public override Guid ComponentGuid=>new("65da67b8-d412-4684-af71-7284fb09752a");
  protected override void RegisterInputParams(GH_InputParamManager p){}
  protected override void RegisterOutputParams(GH_OutputParamManager p){}
@@ -66,27 +83,39 @@ internal static class Hook{
  ("Series","Step")=>"相鄰兩項的差值",
  ("Series","Start")=>"數列的第一個值",
  _=>(input?"接入":"取得")+(p.Access==GH_ParamAccess.list?"一組":p.Access==GH_ParamAccess.tree?"資料樹形式的":"")+zh};
- return key+" · "+detail+(input&&p.Optional?"（選填）":"");
+ return key+(zh==key?"":" / "+zh)+" · "+detail+(input&&p.Optional?"（選填）":"");
  }
+ static readonly Dictionary<string,string[]> Locales=Read<Dictionary<string,string[]>>("locales");
  public static void Apply(GH_Document doc,PointF point,GH_TooltipDisplayEventArgs e){
+ int lang=doc.Objects.OfType<Translate>().Where(t=>!t.Locked).OrderBy(t=>t.InstanceGuid).FirstOrDefault()?.Language??0;
+ if(lang==1)return;
  var attr=doc.FindAttribute(point,false)??doc.FindAttributeByGrip(point,true,5);
  if(attr==null)return;
  var root=attr.GetTopLevel.DocObject;
  if(root is Translate){e.Description="翻譯已啟用。移除或停用這顆電池即可還原原生說明。";return;}
- var candidates=entries.Where(x=>x[0]==root.Name).ToArray();
- var row=candidates.FirstOrDefault(x=>x[2]==root.Category&&x[3]==root.SubCategory)??candidates.FirstOrDefault(x=>x[2]==root.Category);
- if(row==null)return;
- var lines=new List<string>{row[4]+"  ·  "+root.Name,row[5]};
+ var candidates=entries.Where(x=>string.Equals(x[0],root.Name,StringComparison.OrdinalIgnoreCase)).ToArray();
+ var categoryMatches=candidates.Where(x=>string.Equals(x[2],root.Category,StringComparison.OrdinalIgnoreCase)).ToArray();
+ var row=categoryMatches.FirstOrDefault(x=>string.Equals(x[3],root.SubCategory,StringComparison.OrdinalIgnoreCase))
+  ?? (categoryMatches.Length==1?categoryMatches[0]:null)
+  ?? (candidates.Length==1?candidates[0]:null);
+ var locale=row==null?null:Locales.GetValueOrDefault(string.Join("|",row[0],row[2],row[3]));
+ var summary=row==null?null:lang==0?row[5]:locale?[lang-2];
+ var lines=new List<string>{lang==0&&row!=null?row[4]+"  ·  "+root.Name:AtlasLanguage.Port(root.Name,lang)};
+ if(row==null){
+  lines.Add(lang switch{2=>"図鑑未収録 · Grasshopper の説明",3=>"도감 미수록 · Grasshopper 설명",_=>"圖鑑未收錄 · 以下保留 Grasshopper 原文"});
+ }
+ if(!string.IsNullOrWhiteSpace(summary))lines.Add(summary);
+ string Format(IGH_Param port,bool input)=>lang==0?Port(root.Name,port,input):AtlasLanguage.Port(port.Name,lang)+"  ·  "+port.TypeName+(port.Optional?(lang==2?"（任意）":" (선택)"):"");
  if(root is IGH_Component comp){
  if(attr.DocObject is IGH_Param port){
  bool left=comp.Params.Input.Contains(port);
- lines.Add((left?"輸入  ":"輸出  ")+Port(root.Name,port,left));
+ lines.Add(AtlasLanguage.Input(lang,left)+"  "+Format(port,left));
  }else foreach(bool input in new[]{true,false}){
  var ports=input?comp.Params.Input:comp.Params.Output;
  if(ports.Count==0)continue;
- lines.Add((input?"輸入":"輸出")+"  /  "+ports.Count);
- foreach(var p in ports.Take(5))lines.Add(Port(root.Name,p,input));
- if(ports.Count>5)lines.Add("其餘接點請個別懸停查看");
+ lines.Add(AtlasLanguage.Input(lang,input)+"  /  "+ports.Count);
+ foreach(var p in ports.Take(5))lines.Add(Format(p,input));
+ if(ports.Count>5)lines.Add(AtlasLanguage.More(lang));
  }}
  if(!string.IsNullOrWhiteSpace(e.Description))lines.Add(e.Description);
  e.Description=string.Join("\n",lines);
