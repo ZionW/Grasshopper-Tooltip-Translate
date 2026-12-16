@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 [assembly:Guid("81178D68-426E-4B88-8D22-62453F42F746")]
 namespace AtlasTranslate;
 public sealed class AtlasPlugin:Grasshopper2.Framework.Plugin{
- public override string Name=>"Atlas Translate";
+ public override string Name=>"Tooltip Translate";
  public override string Info=>"繁體中文電池與接點翻譯";
  public override IIcon Icon=>Translate.Glyph;
  public override void OnLoaded(){base.OnLoaded();Service.Start();}
@@ -16,28 +16,42 @@ public sealed class AtlasPlugin:Grasshopper2.Framework.Plugin{
 public sealed class Translate:Component,IContextMenuAware{
  internal static readonly IIcon Glyph=SvgIcon.FromXml("""
  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-   <path fill="#E7F3EF" stroke="#253A40" stroke-width="2" d="M5 5H23L27 9V23L23 27H5Z"/>
-   <path fill="none" stroke="#187C6D" stroke-width="2.2" d="M9 11H20V19H9Z M14.5 8V23"/>
-   <path fill="none" stroke="#253A40" stroke-width="2" d="M2 16H5 M27 16H30"/>
-   <circle fill="#E99B39" stroke="#253A40" stroke-width="1" cx="29" cy="16" r="2"/>
+   <path fill="#264971" d="M10 3H30V19H26V24L20 19H10Z"/>
+   <path fill="#0F8075" stroke="#F5FBFA" stroke-width="1.2" d="M2 9H23V25H12L6 30V25H2Z"/>
+   <path fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 15H18L15 12M18 20H6L9 23"/>
  </svg>
  """);
  protected override IIcon IconInternal=>Glyph;
- public Translate():base(new Nomen("Atlas Translate","中文懸停翻譯 · 放入畫布即啟用，移除即停用。","Display","Atlas",0,Rank.Important,"Atlas Translate")){}
+ public Translate():base(new Nomen("Tooltip Translate","放入畫布即啟用。開啟電池的輸入面板可直接選擇語系。","Display","Translate",0,Rank.Important,"Tooltip Translate")){}
+ internal bool RightClick {get;private set;}
+ static long sequence;
+ internal long LastLanguageChange {get;private set;}
  internal int Language {get;private set;}
  public Translate(IReader reader):base(reader){
-  if(reader.HasItem("AtlasLanguage")&&int.TryParse(reader.String("AtlasLanguage"),out int value))Language=Math.Clamp(value,0,3);
+  RightClick=reader.HasItem("AtlasRightClick")&&reader.String("AtlasRightClick")=="1";
+  if(reader.HasItem("AtlasLanguage")&&int.TryParse(reader.String("AtlasLanguage"),out int value))Language=AtlasLanguage.Restore(value);
  }
- public override void Store(IWriter writer){base.Store(writer);writer.String("AtlasLanguage",Language.ToString());}
+ public override void Store(IWriter writer){base.Store(writer);writer.String("AtlasRightClick",RightClick?"1":"0");writer.String("AtlasLanguage",Language.ToString());}
  public void AppendToMenu(Eto.Forms.ContextMenu menu){
-  var group=new Eto.Forms.ButtonMenuItem{Text="語系 / Language"};
-  for(int i=0;i<4;i++){
-   int index=i;
-   var item=new Eto.Forms.CheckMenuItem{Text=AtlasLanguage.Labels[i],Checked=i==Language};
-   item.Click+=(_,_)=>Language=index;
-   group.Items.Add(item);
+  var mode=new Eto.Forms.ButtonMenuItem{Text="說明顯示方式"};
+  foreach(bool right in new[]{false,true}){
+   var item=new Eto.Forms.CheckMenuItem{Text=right?"右鍵查看":"懸停顯示",Checked=RightClick==right};
+   item.Click+=(_,_)=>RightClick=right;
+   mode.Items.Add(item);
   }
-  menu.Items.Add(group);
+  menu.Items.Add(mode);
+ }
+ public override void AppendToInputPanel(Grasshopper2.UI.InputPanel.InputPanel panel){
+  base.AppendToInputPanel(panel);
+  panel.BeginCategory("Tooltip Translate");
+  panel.AddLabel("語系 / Language",true,null);
+  var selector=new Eto.Forms.DropDown{DataStore=AtlasLanguage.Labels,SelectedIndex=Array.IndexOf(AtlasLanguage.Values,Language)};
+  selector.SelectedIndexChanged+=(_,_)=>{
+   if(selector.SelectedIndex<0)return;
+   Language=AtlasLanguage.Values[selector.SelectedIndex];
+   LastLanguageChange=System.Threading.Interlocked.Increment(ref sequence);
+  };
+  panel.Add(selector);
  }
  protected override void AddInputs(InputAdder a){}
  protected override void AddOutputs(OutputAdder a){}

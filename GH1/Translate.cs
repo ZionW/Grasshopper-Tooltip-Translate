@@ -7,22 +7,23 @@ using System.Reflection;
 using System.Text.Json;
 namespace AtlasGH1;
 public sealed class Translate: GH_Component {
- public Translate():base("Atlas Translate","中","中文懸停翻譯，拖入啟用，移除停用。","Display","Atlas"){}
+ public Translate():base("Tooltip Translate","Translate","中文懸停翻譯，拖入啟用，移除停用。","Display","Translate"){}
  internal int Language {get;private set;}
  protected override void AppendAdditionalComponentMenuItems(System.Windows.Forms.ToolStripDropDown menu){
   base.AppendAdditionalComponentMenuItems(menu);
   var choice=new System.Windows.Forms.ToolStripMenuItem("語系 / Language");
-  for(int i=0;i<4;i++){
+  for(int i=0;i<AtlasLanguage.Labels.Length;i++){
    int index=i;
    choice.DropDownItems.Add(new System.Windows.Forms.ToolStripMenuItem(AtlasLanguage.Labels[i],null,(_,_)=>{
-    RecordUndoEvent("Atlas Language");Language=index;
-   }){Checked=Language==i});
+    RecordUndoEvent("Atlas Language");Language=AtlasLanguage.Values[index];
+   }){Checked=Language==AtlasLanguage.Values[i]});
   }
   menu.Items.Add(choice);
+
  }
  public override bool Write(GH_IO.Serialization.GH_IWriter writer){writer.SetInt32("AtlasLanguage",Language);return base.Write(writer);}
  public override bool Read(GH_IO.Serialization.GH_IReader reader){
-  if(reader.ItemExists("AtlasLanguage"))Language=Math.Clamp(reader.GetInt32("AtlasLanguage"),0,3);
+  if(reader.ItemExists("AtlasLanguage"))Language=AtlasLanguage.Restore(reader.GetInt32("AtlasLanguage"));
   return base.Read(reader);
  }
  public override Guid ComponentGuid=>new("65da67b8-d412-4684-af71-7284fb09752a");
@@ -33,35 +34,129 @@ public sealed class Translate: GH_Component {
  get{
  var b=new Bitmap(24,24);using var g=Graphics.FromImage(b);
  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
- using var bg=new SolidBrush(Color.FromArgb(16,68,80));
- using var fg=new SolidBrush(Color.FromArgb(18,135,125));
- g.FillPolygon(bg,new Point[]{new(1,2),new(22,2),new(22,18),new(12,18),new(6,23),new(6,18),new(1,18)});
- g.FillRectangle(fg,3,4,17,12);
- using var p=new Pen(Color.White,1.7f);
- g.DrawRectangle(p,6,8,10,5);g.DrawLine(p,11,5,11,16);
- g.FillEllipse(Brushes.Orange,17,13,6,6);return b;
+ using var rear=new SolidBrush(Color.FromArgb(38,73,113));
+ using var front=new SolidBrush(Color.FromArgb(15,128,117));
+ g.FillPolygon(rear,new Point[]{new(8,3),new(23,3),new(23,15),new(20,15),new(20,19),new(15,15),new(8,15)});
+ g.FillPolygon(front,new Point[]{new(1,7),new(17,7),new(17,19),new(8,19),new(4,23),new(4,19),new(1,19)});
+ using var pen=new Pen(Color.White,1.6f);
+ g.DrawLines(pen,new Point[]{new(5,13),new(13,13),new(10,10)});
+ g.DrawLines(pen,new Point[]{new(13,16),new(5,16),new(8,19)});
+ return b;
  }}
  public override void AddedToDocument(GH_Document doc){base.AddedToDocument(doc);Hook.Start();}
 }
 internal static class Hook{
- static GH_TooltipComponent source;
- static readonly System.Windows.Forms.Timer timer=new(){Interval=450};
+ const BindingFlags Members=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+ static GH_TooltipComponent source,ribbonSource;
+ static readonly System.Collections.Generic.Dictionary<Type,FieldInfo> RibbonFocusFields=new();
+ static Translate Active(GH_Document doc)=>doc?.Objects.OfType<Translate>()
+   .Where(t=>!t.Locked).OrderBy(t=>t.InstanceGuid).FirstOrDefault();
+ static readonly System.Windows.Forms.Timer timer=new(){Interval=120};
  static T Read<T>(string name)=>JsonSerializer.Deserialize<T>(typeof(Hook).Assembly.GetManifestResourceStream("AtlasGH1."+name+".json"));
  static readonly string[][] entries=Read<string[][]>("entries");
  static readonly Dictionary<string,string> names=Read<Dictionary<string,string>>("ports");
- static Hook(){timer.Tick+=(_,_)=>Bind();}
+ static Hook(){
+  timer.Tick+=(_,_)=>{
+   try{Bind();}
+   catch(Exception ex){RestoreRhinoTooltip();System.Diagnostics.Debug.WriteLine(ex);}
+  };
+  Rhino.RhinoApp.Closing+=(_,_)=>{timer.Stop();RestoreRhinoTooltip();};
+ }
  public static void Start(){Bind();timer.Start();}
  static void Bind(){
  var canvas=Instances.ActiveCanvas;
  var next=canvas?.GetType().GetProperty("Tooltip",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)?.GetValue(canvas) as GH_TooltipComponent;
- if(next==source)return;
- if(source!=null)source.PopulateTooltip-=Populate;
- source=next;if(source!=null)source.PopulateTooltip+=Populate;
+ if(next!=source){
+  if(source!=null)source.PopulateTooltip-=Populate;
+  source=next;
+  if(source!=null)source.PopulateTooltip+=Populate;
+ }
+ var ribbon=Instances.DocumentEditor==null?null:typeof(GH_DocumentEditor).GetProperty("Ribbon",Members)?.GetValue(Instances.DocumentEditor);
+ var nextRibbon=ribbon?.GetType().GetProperty("GH_Tooltip",Members)?.GetValue(ribbon) as GH_TooltipComponent;
+ RefreshFlyoutsAndRhino(ribbon as System.Windows.Forms.Control);
+ if(nextRibbon==ribbonSource)return;
+ if(ribbonSource!=null)ribbonSource.PopulateTooltip-=PopulateRibbon;
+ ribbonSource=nextRibbon;
+ if(ribbonSource!=null)ribbonSource.PopulateTooltip+=PopulateRibbon;
+ }
+ static bool restoreRhinoTooltip;
+ static readonly Dictionary<System.Windows.Forms.Control,(System.Windows.Forms.ToolTip Tip,string Original)> FlyoutTips=new();
+ static void RestoreRhinoTooltip(){
+  if(!restoreRhinoTooltip)return;
+  restoreRhinoTooltip=false;
+  Rhino.ApplicationSettings.CursorTooltipSettings.TooltipsEnabled=true;
+ }
+ static bool PointerInside(System.Windows.Forms.Control control){
+  return control!=null&&control.Visible&&control.ClientRectangle.Contains(
+   control.PointToClient(System.Windows.Forms.Cursor.Position));
+ }
+ static IEnumerable<System.Windows.Forms.Control> Descendants(System.Windows.Forms.Control root){
+  foreach(System.Windows.Forms.Control child in root.Controls){
+   yield return child;
+   foreach(var nested in Descendants(child))yield return nested;
+  }
+ }
+ static void RefreshFlyoutsAndRhino(System.Windows.Forms.Control ribbon){
+  var active=Active(Instances.ActiveCanvas?.Document);
+  bool suppress=active!=null&&PointerInside(ribbon);
+  foreach(var control in FlyoutTips.Keys.ToArray()){
+   if(control.IsDisposed){FlyoutTips.Remove(control);continue;}
+   if(active!=null&&control.Visible)continue;
+   var state=FlyoutTips[control];
+   state.Tip.SetToolTip(control,state.Original);
+   FlyoutTips.Remove(control);
+  }
+  if(active!=null){
+   foreach(var dialog in System.Windows.Forms.Application.OpenForms.OfType<Grasshopper.GUI.Ribbon.GH_RibbonDropdown>().ToArray()){
+    if(!dialog.Visible)continue;
+    suppress|=PointerInside(dialog);
+    var tip=dialog.GetType().GetProperty("FlyoutTooltip",Members)?.GetValue(dialog) as System.Windows.Forms.ToolTip;
+    if(tip==null)continue;
+    foreach(var label in Descendants(dialog).OfType<Grasshopper.GUI.GH_Label>()){
+     var proxy=label.Tag as IGH_ObjectProxy;
+     var row=FindRow(proxy?.Desc?.Name??label.Text.Trim(),proxy?.Desc?.Category,proxy?.Desc?.SubCategory,proxy?.Desc?.Description);
+     var summary=Summary(row,active.Language);
+     if(string.IsNullOrWhiteSpace(summary))continue;
+     var title=active.Language==0?row[4]+" · "+row[0]:row[0];
+     var translated=title+Environment.NewLine+summary;
+     var existing=tip.GetToolTip(label);
+     if(existing==translated)continue;
+     if(!FlyoutTips.ContainsKey(label))FlyoutTips[label]=(tip,existing);
+     tip.SetToolTip(label,translated);
+    }
+   }
+  }
+  if(suppress){
+   if(Rhino.ApplicationSettings.CursorTooltipSettings.TooltipsEnabled){
+    Rhino.ApplicationSettings.CursorTooltipSettings.TooltipsEnabled=false;
+    restoreRhinoTooltip=true;
+   }
+  }else RestoreRhinoTooltip();
+ }
+ static void PopulateRibbon(object sender,GH_TooltipDisplayEventArgs e){
+  try{
+   var config=Active(Instances.ActiveCanvas?.Document);
+   var ribbon=Instances.DocumentEditor==null?null:typeof(GH_DocumentEditor).GetProperty("Ribbon",Members)?.GetValue(Instances.DocumentEditor);
+   if(config==null||ribbon==null)return;
+   var type=ribbon.GetType();
+   if(!RibbonFocusFields.TryGetValue(type,out var focus)){
+    focus=type.GetField("m_focus_item",Members);
+    RibbonFocusFields[type]=focus;
+   }
+   var item=focus?.GetValue(ribbon) as Grasshopper.GUI.Ribbon.GH_RibbonItem;
+   var description=item?.Proxy?.Desc;
+   var row=FindRow(description?.Name??e.Title,description?.Category,description?.SubCategory,description?.Description??e.Description);
+   if(row==null)return;
+   var summary=Summary(row,config.Language);
+   if(string.IsNullOrWhiteSpace(summary))return;
+   if(config.Language==0)e.Title=row[4]+" · "+row[0];
+   e.Description=summary+(string.IsNullOrWhiteSpace(e.Description)?"":"\n\n"+e.Description);
+  }catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
  }
  static void Populate(object sender,GH_TooltipDisplayEventArgs e){
  try{
  var c=Instances.ActiveCanvas;
- if(c?.Document==null||!c.Document.Objects.Any(x=>x is Translate t&&!t.Locked))return;
+ if(Active(c?.Document)==null)return;
  Apply(c.Document,c.CursorCanvasPosition,e);
  }catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
  }
@@ -86,22 +181,41 @@ internal static class Hook{
  return key+(zh==key?"":" / "+zh)+" · "+detail+(input&&p.Optional?"（選填）":"");
  }
  static readonly Dictionary<string,string[]> Locales=Read<Dictionary<string,string[]>>("locales");
+ static bool Same(string left,string right)=>
+  string.Equals(left?.Trim(),right?.Trim(),StringComparison.OrdinalIgnoreCase);
+
+ static string[] FindRow(string name,string category,string section,string description){
+  name=name?.Trim();
+  if(Same(category,"Vector")&&Same(section,"Point")&&Same(name,"Deconstruct Point"))name="Deconstruct";
+  if(Same(category,"Surface")&&Same(section,"Util")&&Same(name,"Join Brep"))name="Brep Join";
+  var matches=entries.Where(x=>Same(x[0],name)).ToArray();
+  var categories=matches.Where(x=>Same(x[2],category)).ToArray();
+  var exact=categories.Where(x=>Same(x[3],section)).ToArray();
+  if(exact.Length==2&&Same(name,"Fillet")&&Same(category,"Curve")&&
+     description?.Contains("corner",StringComparison.OrdinalIgnoreCase)==true)return exact[1];
+  if(exact.Length>0)return exact[0];
+  if(categories.Length==1)return categories[0];
+  if(matches.Length==1)return matches[0];
+  var nicknames=entries.Where(x=>Same(x[1],name)&&Same(x[2],category)&&Same(x[3],section)).Take(2).ToArray();
+  return nicknames.Length==1?nicknames[0]:null;
+ }
+ static string Summary(string[] row,int lang)=>row==null?null:lang==0?row[5]:
+  (Locales.GetValueOrDefault(string.Join("|",row[0],row[2],row[3],row[4]))
+   ??Locales.GetValueOrDefault(string.Join("|",row[0],row[2],row[3])))?[lang-2];
  public static void Apply(GH_Document doc,PointF point,GH_TooltipDisplayEventArgs e){
- int lang=doc.Objects.OfType<Translate>().Where(t=>!t.Locked).OrderBy(t=>t.InstanceGuid).FirstOrDefault()?.Language??0;
- if(lang==1)return;
+ var description=Describe(doc,point,e.Description);
+ if(description!=null)e.Description=description;
+ }
+ static string Describe(GH_Document doc,PointF point,string original){
+ int lang=Active(doc)?.Language??0;
  var attr=doc.FindAttribute(point,false)??doc.FindAttributeByGrip(point,true,5);
- if(attr==null)return;
+ if(attr==null)return null;
  var root=attr.GetTopLevel.DocObject;
- if(root is Translate){e.Description="翻譯已啟用。移除或停用這顆電池即可還原原生說明。";return;}
- var candidates=entries.Where(x=>string.Equals(x[0],root.Name,StringComparison.OrdinalIgnoreCase)).ToArray();
- var categoryMatches=candidates.Where(x=>string.Equals(x[2],root.Category,StringComparison.OrdinalIgnoreCase)).ToArray();
- var row=categoryMatches.FirstOrDefault(x=>string.Equals(x[3],root.SubCategory,StringComparison.OrdinalIgnoreCase))
-  ?? (categoryMatches.Length==1?categoryMatches[0]:null)
-  ?? (candidates.Length==1?candidates[0]:null);
- var locale=row==null?null:Locales.GetValueOrDefault(string.Join("|",row[0],row[2],row[3]));
- var summary=row==null?null:lang==0?row[5]:locale?[lang-2];
+ if(root is Translate)return "右鍵點這顆電池可切換語系。";
+ var row=FindRow(root.Name,root.Category,root.SubCategory,root.Description);
+ var summary=Summary(row,lang);
  var lines=new List<string>{lang==0&&row!=null?row[4]+"  ·  "+root.Name:AtlasLanguage.Port(root.Name,lang)};
- if(row==null){
+ if(row==null&&lang!=1){
   lines.Add(lang switch{2=>"図鑑未収録 · Grasshopper の説明",3=>"도감 미수록 · Grasshopper 설명",_=>"圖鑑未收錄 · 以下保留 Grasshopper 原文"});
  }
  if(!string.IsNullOrWhiteSpace(summary))lines.Add(summary);
@@ -117,7 +231,7 @@ internal static class Hook{
  foreach(var p in ports.Take(5))lines.Add(Format(p,input));
  if(ports.Count>5)lines.Add(AtlasLanguage.More(lang));
  }}
- if(!string.IsNullOrWhiteSpace(e.Description))lines.Add(e.Description);
- e.Description=string.Join("\n",lines);
+ if(!string.IsNullOrWhiteSpace(original))lines.Add(original);
+ return string.Join("\n",lines);
  }
 }

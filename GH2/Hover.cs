@@ -1,3 +1,5 @@
+using System.Reflection;
+using Grasshopper2.UI.TabbedPanel;
 using Eto.Forms;
 using System.Text.Json;
 using Eto.Drawing;
@@ -7,27 +9,29 @@ using Canvas=Grasshopper2.UI.Canvas.Canvas;
 namespace AtlasTranslate;
 internal sealed class Hover : IDisposable {
  readonly string[][] rows;
- internal int Language;
+ internal int Language{get;set;}
  static readonly Dictionary<string,JsonElement[]> Locales=AtlasLanguage.Read<Dictionary<string,JsonElement[]>>("locales");
  Canvas canvas;
- string displayed;
- readonly Form tip;
- PointF anchor;
- bool pending;
- long since;
- public Hover(string[][] rows){
- this.rows=rows;
- tip=new Form{WindowStyle=WindowStyle.None,ShowActivated=false,ShowInTaskbar=false,Resizable=false,Padding=0};
+ bool rightClick;
+ PointF? rightDown;
+
+ public Hover(string[][] rows){this.rows=rows;}
+
+ void Down(object sender,MouseEventArgs e){
+  rightDown=rightClick&&e.Buttons==MouseButtons.Alternate?Mouse.Position:null;
  }
- void Hide(){pending=false;if(tip.Visible)tip.Visible=false;}
- void Leave(object s,EventArgs e)=>Hide();
- void Move(object s,MouseEventArgs e){
- if(e.Buttons!=MouseButtons.None){Hide();return;}
- var p=Mouse.Position;
- if((pending||tip.Visible)&&Math.Abs(p.X-anchor.X)<4&&Math.Abs(p.Y-anchor.Y)<4)return;
- Hide();anchor=p;since=Environment.TickCount64;pending=true;
+
+ void Up(object sender,MouseEventArgs e){
+  if(rightDown is not PointF start)return;
+  rightDown=null;
+  var point=Mouse.Position;
+  if(Math.Abs(point.X-start.X)>5||Math.Abs(point.Y-start.Y)>5)return;
+  var local=canvas.PointFromScreen(point);
+  ShowCanvasTooltip(canvas.Map(local,CoordinateSystem.Control,CoordinateSystem.Content));
  }
- public string Lookup(PointF p){
+
+ string Lookup(PointF p,out Grasshopper2.UI.Icon.IIcon icon){
+ icon=null;
  var c=Editor.Instance.Canvas;
  var r=c.ResolvePick(p,true,true,false,false,true);
  var list=c.Document.Objects;
@@ -36,11 +40,11 @@ internal sealed class Hover : IDisposable {
  var obj=pin!=Guid.Empty?list.FindParameter(pin):list.Find(r.ObjectUnderPick);
  if(obj==null)return null;
  var root=obj.FoundingObject??obj;
- if(root is Translate && Language>=2)return Language==2?"Atlas Translate · 翻訳を有効にしています":"Atlas Translate · 번역 사용 중";
- if(root is Translate)return "中文翻譯已啟用  ·  Atlas Translate\n停在電池上查看用途與輸入、輸出。停在接點上查看細節。移除本電池可停用翻譯。";
+ icon=root.Icon;
+ if(root is Translate && Language>=2)return Language==2?"Tooltip Translate · 翻訳を有効にしています":"Tooltip Translate · 번역 사용 중";
+ if(root is Translate)return "中文翻譯已啟用  ·  Tooltip Translate\n停在電池上查看用途與輸入、輸出。停在接點上查看細節。移除本電池可停用翻譯。";
  var name=root.Nomen.Name.ToString();
- var matches=rows.Where(x=>x[1].Equals(name,StringComparison.OrdinalIgnoreCase)).ToArray();
- var row=matches.Length==1?matches[0]:matches.FirstOrDefault(x=>x[3]==root.Nomen.Chapter.ToString()&&x[4]==root.Nomen.Section.ToString());
+ var row=FindRow(name,root.Nomen.Chapter.ToString(),root.Nomen.Section.ToString());
  if(row==null)return null;
  var loc=Locales.GetValueOrDefault(row[0]);
  string head=(Language>=2?loc?[2][Language-2].GetString()??name:row[2])+"   ·   "+name;
@@ -70,7 +74,7 @@ internal sealed class Hover : IDisposable {
  string body=row[5].Split("\n\n")[0];
  if(Language>=2){
  body=loc?[1][Language-2].GetString();
- if(string.IsNullOrWhiteSpace(body))body=loc?[0].GetString();
+ if(string.IsNullOrWhiteSpace(body))body=Language==2?"この項目の翻訳はありません。":"이 항목의 번역은 없습니다.";
  }
  var parts=new List<string>{head};
  if(!string.IsNullOrWhiteSpace(body))parts.Add(body);
@@ -78,59 +82,114 @@ internal sealed class Hover : IDisposable {
  var ids=(left?root.Connectivity.Inputs:root.Connectivity.Outputs).ToArray();
  if(ids.Length==0)continue;
  parts.Add((left?"< ":" >")+AtlasLanguage.Input(Language,left)+"   /   "+ids.Length);
- foreach(var id in ids.Take(5)){
+ foreach(var id in ids){
  var port=list.FindParameter(id);
  if(port!=null)parts.Add(Port(port,left,false));
  }
- if(ids.Length>5)parts.Add(AtlasLanguage.More(Language));
+
  }
  return string.Join("\n",parts);
  }
- public void Update(bool enabled){
- var c=Editor.Instance?.Canvas;
- if(!enabled)c=null;
- if(c!=canvas){
- if(canvas!=null){canvas.MouseMove-=Move;canvas.MouseLeave-=Leave;canvas.MouseDown-=Leave;canvas.MouseWheel-=Leave;}
- Hide();canvas=c;
- if(c!=null){c.MouseMove+=Move;c.MouseLeave+=Leave;c.MouseDown+=Leave;c.MouseWheel+=Leave;}
+ const BindingFlags PrivateInstance=BindingFlags.Instance|BindingFlags.NonPublic;
+ static readonly FieldInfo RibbonDropdown=typeof(Grasshopper2.UI.TabbedPanel.TabControl).GetField("_dropdown",PrivateInstance);
+ static readonly MethodInfo RibbonHit=typeof(Grasshopper2.UI.TabbedPanel.TabControl).GetMethod("ObjectUnderPoint",PrivateInstance);
+ static readonly Type DropdownContentType=typeof(TabPanel).Assembly.GetType("Grasshopper2.UI.TabbedPanel.DropDownContent");
+ static readonly MethodInfo DropdownHit=DropdownContentType?.GetMethod("ItemUnderPoint",PrivateInstance);
+ static readonly PropertyInfo DropdownItem=DropdownHit?.ReturnType.GetProperty("Item");
+
+ sealed class DwellBinding{
+  FlexControl control;
+  EventHandler<MouseDwellEventArgs> original,translated;
+
+  public void Bind(FlexControl next,Func<FlexControl,MouseDwellEventArgs,bool> show){
+   if(next==control)return;
+   if(control!=null){
+    control.MouseDwell-=translated;
+    control.MouseDwell+=original;
+   }
+   control=null;
+   var method=next?.GetType().GetMethod("MouseDwellHandler",PrivateInstance);
+   if(method==null)return;
+   var fallback=(EventHandler<MouseDwellEventArgs>)method.CreateDelegate(typeof(EventHandler<MouseDwellEventArgs>),next);
+   original=fallback;
+   translated=(sender,e)=>{if(!show(next,e))fallback(sender,e);};
+   next.MouseDwell-=original;
+   next.MouseDwell+=translated;
+   control=next;
+  }
  }
- if(!enabled||c?.Document==null||!c.Visible||c.ViewportDragging||!Editor.Instance.Visible){Hide();return;}
- if(!pending&&!tip.Visible)return;
- if(Environment.TickCount64-since<350)return;
- var p=c.PointFromScreen(anchor);
- if((p.X<0||p.Y<0||p.X>=c.Width||p.Y>=c.Height)){Hide();return;}
- var msg=Lookup(c.Map(p,CoordinateSystem.Control,CoordinateSystem.Content));
- if(msg==null){Hide();return;}
- pending=false;
- if(Grasshopper2.UI.Tooltip.Frame.Visible)Grasshopper2.UI.Tooltip.Frame.Hide();
- if(tip.Visible&&displayed==msg)return;
- displayed=msg;
- var area=Screen.FromPoint(anchor).WorkingArea;
- int width=Math.Min(432,(int)area.Width-24);
- var content=new StackLayout{Orientation=Orientation.Vertical,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=12,Spacing=4,BackgroundColor=Color.FromArgb(247,250,252)};
- var lines=msg.Split('\n');
- for(int i=0;i<lines.Length;i++){
-  var line=lines[i];
-  bool input=line.StartsWith("< "),output=line.StartsWith(" >");
-  bool heading=input||output;
-  bool outputName=line.StartsWith("[out]",StringComparison.Ordinal);
-  var color=i==0?Color.FromArgb(19,36,54):input?Color.FromArgb(0,95,90):output?Color.FromArgb(126,67,23):Color.FromArgb(42,55,67);
-  var text=new Label{Text=heading?line[2..]:outputName?line[5..]:line.TrimStart(),Wrap=WrapMode.Word,
-   Width=width-34,TextColor=color,Font=i==0?SystemFonts.Bold(17):heading||outputName?SystemFonts.Bold(13):SystemFonts.Default(13)};
-  if(heading)content.Items.Add(new Panel{Padding=new Padding(8,5),BackgroundColor=input?Color.FromArgb(219,244,239):Color.FromArgb(255,236,216),Content=text});
-  else content.Items.Add(text);
+
+ readonly DwellBinding canvasDwell=new(),ribbonDwell=new(),dropdownDwell=new();
+
+ static bool ShowNative(Grasshopper2.UI.Icon.IIcon icon,string text){
+  if(string.IsNullOrWhiteSpace(text))return false;
+  var parts=text.Split('\n',2);
+  var body=parts.Length==2?parts[1].Replace("< ","").Replace(" >","").Replace("[out]",""):"";
+  Grasshopper2.UI.Tooltip.Frame.Show(icon,parts[0],body,false,false);
+  return true;
  }
- int h=Math.Min((int)area.Height-22,(int)Math.Ceiling(content.GetPreferredSize(new SizeF(width,-1)).Height)+4);
- tip.Content=new Scrollable{Border=BorderType.None,Content=content};
- tip.ClientSize=new Size(width,h);
- int x=(int)anchor.X+18,y=(int)anchor.Y+22;
- if(x+width>area.Right)x=(int)anchor.X-width-18;
- if(y+h>area.Bottom)y=Math.Max((int)area.Top,(int)area.Bottom-h-6);
- tip.Location=new Point(Math.Max(x,(int)area.Left),Math.Max(y,(int)area.Top));
- if(!tip.Visible){tip.Owner=Editor.Instance;tip.Show();}
+
+ bool ShowCanvasTooltip(PointF point){
+  var text=Lookup(point,out var icon);
+  return ShowNative(icon,text);
  }
+
+ bool ShowRibbonTooltip(CompositionItem item)=>
+  item!=null&&ShowNative(item.Icon,RibbonDescription(item));
+
+ static bool Same(string left,string right)=>
+  string.Equals(left?.Trim(),right?.Trim(),StringComparison.OrdinalIgnoreCase);
+
+ string[] FindRow(string name,string chapter,string section,Guid id=default){
+  if(id!=Guid.Empty){
+   var identified=rows.FirstOrDefault(x=>Guid.TryParse(x[0],out var rowId)&&rowId==id);
+   if(identified!=null)return identified;
+  }
+  var matches=rows.Where(x=>Same(x[1],name)).ToArray();
+  var chapterMatches=matches.Where(x=>Same(x[3],chapter)).ToArray();
+  return chapterMatches.FirstOrDefault(x=>Same(x[4],section))
+   ??(chapterMatches.Length==1?chapterMatches[0]:null)
+   ??(matches.Length==1?matches[0]:null);
+ }
+
+ string RibbonDescription(CompositionItem item){
+  string name=item.Nomen.Name.ToString();
+  var row=FindRow(name,item.Nomen.Chapter.ToString(),item.Nomen.Section.ToString(),item.Id);
+  if(row==null)return null;
+  var locale=Locales.GetValueOrDefault(row[0]);
+  string title=Language==0?row[2]:locale?[2][Language-2].GetString();
+  string summary=Language==0?row[5].Split("\n\n")[0]:locale?[1][Language-2].GetString();
+  if(string.IsNullOrWhiteSpace(summary))return null;
+  return (string.IsNullOrWhiteSpace(title)?name:title+" · "+name)+"\n"+summary;
+ }
+ public void Update(bool enabled,bool useRightClick){
+  rightClick=useRightClick;
+  var editor=Editor.Instance;
+  var current=editor?.Canvas;
+  bool active=enabled&&editor.Visible&&current?.Document!=null&&current.Visible&&!current.ViewportDragging;
+  var next=active?current:null;
+  if(next!=canvas){
+   if(canvas!=null){canvas.MouseDown-=Down;canvas.MouseUp-=Up;}
+   rightDown=null;
+   canvas=next;
+   if(canvas!=null){canvas.MouseDown+=Down;canvas.MouseUp+=Up;}
+  }
+  canvasDwell.Bind(canvas,(_,e)=>!rightClick&&ShowCanvasTooltip(e.ContentPoint));
+
+  var tabs=active?editor.Tabs:null;
+  ribbonDwell.Bind(RibbonHit==null?null:tabs,(control,e)=>
+   ShowRibbonTooltip((RibbonHit.Invoke(control,new object[]{e.ContentPoint}) as TabItem)?.Content));
+
+  var popup=tabs==null?null:RibbonDropdown?.GetValue(tabs) as Form;
+  var dropdown=popup?.Visible==true?popup.Content as FlexControl:null;
+  dropdownDwell.Bind(DropdownItem!=null&&DropdownContentType?.IsInstanceOfType(dropdown)==true?dropdown:null,
+   (control,e)=>{
+    var hit=DropdownHit.Invoke(control,new object[]{e.ControlPoint});
+    return hit!=null&&ShowRibbonTooltip(DropdownItem.GetValue(hit) as CompositionItem);
+   });
+ }
+
  public void Dispose(){
- if(canvas!=null){canvas.MouseMove-=Move;canvas.MouseLeave-=Leave;canvas.MouseDown-=Leave;canvas.MouseWheel-=Leave;}
- tip.Dispose();
+  Update(false,false);
  }
 }
