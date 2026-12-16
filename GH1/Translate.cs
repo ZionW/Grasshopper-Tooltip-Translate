@@ -7,22 +7,23 @@ using System.Reflection;
 using System.Text.Json;
 namespace AtlasGH1;
 public sealed class Translate: GH_Component {
- public Translate():base("Atlas Translate","中","中文懸停翻譯，拖入啟用，移除停用。","Display","Atlas"){}
+ public Translate():base("Tooltip Translate","Translate","中文懸停翻譯，拖入啟用，移除停用。","Display","Translate"){}
  internal int Language {get;private set;}
  protected override void AppendAdditionalComponentMenuItems(System.Windows.Forms.ToolStripDropDown menu){
   base.AppendAdditionalComponentMenuItems(menu);
   var choice=new System.Windows.Forms.ToolStripMenuItem("語系 / Language");
-  for(int i=0;i<4;i++){
+  for(int i=0;i<AtlasLanguage.Labels.Length;i++){
    int index=i;
    choice.DropDownItems.Add(new System.Windows.Forms.ToolStripMenuItem(AtlasLanguage.Labels[i],null,(_,_)=>{
-    RecordUndoEvent("Atlas Language");Language=index;
-   }){Checked=Language==i});
+    RecordUndoEvent("Atlas Language");Language=AtlasLanguage.Values[index];
+   }){Checked=Language==AtlasLanguage.Values[i]});
   }
   menu.Items.Add(choice);
+
  }
  public override bool Write(GH_IO.Serialization.GH_IWriter writer){writer.SetInt32("AtlasLanguage",Language);return base.Write(writer);}
  public override bool Read(GH_IO.Serialization.GH_IReader reader){
-  if(reader.ItemExists("AtlasLanguage"))Language=Math.Clamp(reader.GetInt32("AtlasLanguage"),0,3);
+  if(reader.ItemExists("AtlasLanguage"))Language=AtlasLanguage.Restore(reader.GetInt32("AtlasLanguage"));
   return base.Read(reader);
  }
  public override Guid ComponentGuid=>new("65da67b8-d412-4684-af71-7284fb09752a");
@@ -33,18 +34,21 @@ public sealed class Translate: GH_Component {
  get{
  var b=new Bitmap(24,24);using var g=Graphics.FromImage(b);
  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
- using var bg=new SolidBrush(Color.FromArgb(16,68,80));
- using var fg=new SolidBrush(Color.FromArgb(18,135,125));
- g.FillPolygon(bg,new Point[]{new(1,2),new(22,2),new(22,18),new(12,18),new(6,23),new(6,18),new(1,18)});
- g.FillRectangle(fg,3,4,17,12);
- using var p=new Pen(Color.White,1.7f);
- g.DrawRectangle(p,6,8,10,5);g.DrawLine(p,11,5,11,16);
- g.FillEllipse(Brushes.Orange,17,13,6,6);return b;
+ using var rear=new SolidBrush(Color.FromArgb(38,73,113));
+ using var front=new SolidBrush(Color.FromArgb(15,128,117));
+ g.FillPolygon(rear,new Point[]{new(8,3),new(23,3),new(23,15),new(20,15),new(20,19),new(15,15),new(8,15)});
+ g.FillPolygon(front,new Point[]{new(1,7),new(17,7),new(17,19),new(8,19),new(4,23),new(4,19),new(1,19)});
+ using var pen=new Pen(Color.White,1.6f);
+ g.DrawLines(pen,new Point[]{new(5,13),new(13,13),new(10,10)});
+ g.DrawLines(pen,new Point[]{new(13,16),new(5,16),new(8,19)});
+ return b;
  }}
  public override void AddedToDocument(GH_Document doc){base.AddedToDocument(doc);Hook.Start();}
 }
 internal static class Hook{
  static GH_TooltipComponent source;
+ static Translate Active(GH_Document doc)=>doc?.Objects.OfType<Translate>()
+   .Where(t=>!t.Locked).OrderBy(t=>t.InstanceGuid).FirstOrDefault();
  static readonly System.Windows.Forms.Timer timer=new(){Interval=450};
  static T Read<T>(string name)=>JsonSerializer.Deserialize<T>(typeof(Hook).Assembly.GetManifestResourceStream("AtlasGH1."+name+".json"));
  static readonly string[][] entries=Read<string[][]>("entries");
@@ -61,7 +65,7 @@ internal static class Hook{
  static void Populate(object sender,GH_TooltipDisplayEventArgs e){
  try{
  var c=Instances.ActiveCanvas;
- if(c?.Document==null||!c.Document.Objects.Any(x=>x is Translate t&&!t.Locked))return;
+ if(Active(c?.Document)==null)return;
  Apply(c.Document,c.CursorCanvasPosition,e);
  }catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
  }
@@ -87,12 +91,15 @@ internal static class Hook{
  }
  static readonly Dictionary<string,string[]> Locales=Read<Dictionary<string,string[]>>("locales");
  public static void Apply(GH_Document doc,PointF point,GH_TooltipDisplayEventArgs e){
- int lang=doc.Objects.OfType<Translate>().Where(t=>!t.Locked).OrderBy(t=>t.InstanceGuid).FirstOrDefault()?.Language??0;
- if(lang==1)return;
+ var description=Describe(doc,point,e.Description);
+ if(description!=null)e.Description=description;
+ }
+ static string Describe(GH_Document doc,PointF point,string original){
+ int lang=Active(doc)?.Language??0;
  var attr=doc.FindAttribute(point,false)??doc.FindAttributeByGrip(point,true,5);
- if(attr==null)return;
+ if(attr==null)return null;
  var root=attr.GetTopLevel.DocObject;
- if(root is Translate){e.Description="翻譯已啟用。移除或停用這顆電池即可還原原生說明。";return;}
+ if(root is Translate)return "右鍵點這顆電池可切換語系。";
  var candidates=entries.Where(x=>string.Equals(x[0],root.Name,StringComparison.OrdinalIgnoreCase)).ToArray();
  var categoryMatches=candidates.Where(x=>string.Equals(x[2],root.Category,StringComparison.OrdinalIgnoreCase)).ToArray();
  var row=categoryMatches.FirstOrDefault(x=>string.Equals(x[3],root.SubCategory,StringComparison.OrdinalIgnoreCase))
@@ -101,7 +108,7 @@ internal static class Hook{
  var locale=row==null?null:Locales.GetValueOrDefault(string.Join("|",row[0],row[2],row[3]));
  var summary=row==null?null:lang==0?row[5]:locale?[lang-2];
  var lines=new List<string>{lang==0&&row!=null?row[4]+"  ·  "+root.Name:AtlasLanguage.Port(root.Name,lang)};
- if(row==null){
+ if(row==null&&lang!=1){
   lines.Add(lang switch{2=>"図鑑未収録 · Grasshopper の説明",3=>"도감 미수록 · Grasshopper 설명",_=>"圖鑑未收錄 · 以下保留 Grasshopper 原文"});
  }
  if(!string.IsNullOrWhiteSpace(summary))lines.Add(summary);
@@ -117,7 +124,7 @@ internal static class Hook{
  foreach(var p in ports.Take(5))lines.Add(Format(p,input));
  if(ports.Count>5)lines.Add(AtlasLanguage.More(lang));
  }}
- if(!string.IsNullOrWhiteSpace(e.Description))lines.Add(e.Description);
- e.Description=string.Join("\n",lines);
+ if(!string.IsNullOrWhiteSpace(original))lines.Add(original);
+ return string.Join("\n",lines);
  }
 }

@@ -11,11 +11,11 @@ internal static class Service{
  timer.Elapsed+=(_,_)=>{
  try{
  var c=Editor.Instance?.Canvas;
- var node=c?.Document?.Objects.Forwards.OfType<Translate>().OrderBy(o=>o.InstanceId).FirstOrDefault();
- bool active=node!=null&&node.Language!=1;
+ var node=c?.Document?.Objects.Forwards.OfType<Translate>().OrderByDescending(o=>o.LastLanguageChange).ThenBy(o=>o.InstanceId).FirstOrDefault();
+ bool active=node!=null;
  if(active)hover??=new Hover(JsonSerializer.Deserialize<string[][]>(typeof(Service).Assembly.GetManifestResourceStream("AtlasTranslate.atlas.json")));
- if(hover!=null){hover.Language=node?.Language??0;hover.Update(active); }
- }catch(Exception ex){timer.Stop();hover?.Dispose();Rhino.RhinoApp.WriteLine("Atlas Translate: "+ex.Message);}
+ if(hover!=null){hover.Language=node?.Language??0;hover.Update(active,node?.RightClick==true); }
+ }catch(Exception ex){timer.Stop();hover?.Dispose();Rhino.RhinoApp.WriteLine("Tooltip Translate: "+ex.Message);}
  };
  timer.Start();
  }
