@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><TargetExt>.gha</TargetExt><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit><UseSharedCompilation>false</UseSharedCompilation><R>/Applications/Rhino 9.app/Contents/Frameworks/RhCore.framework/Versions/A/Resources</R></PropertyGroup>
+<ItemGroup>
+<Reference Include="Grasshopper" HintPath="$(R)/ManagedPlugIns/GrasshopperPlugin.rhp/Grasshopper.dll" Private="false"/>
+<Reference Include="GH_IO" HintPath="$(R)/ManagedPlugIns/GrasshopperPlugin.rhp/GH_IO.dll" Private="false"/>
+<Reference Include="RhinoCommon" HintPath="$(R)/RhinoCommon.dll" Private="false"/>
+<Reference Include="System.Drawing.Common" HintPath="$(R)/System.Drawing.Common.dll" Private="false"/>
+<Reference Include="System.Windows.Forms" HintPath="$(R)/System.Windows.Forms.dll" Private="false"/>
+<EmbeddedResource Include="entries.json;ports.json"/>
+</ItemGroup></Project>

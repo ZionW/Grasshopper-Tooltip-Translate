@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net8.0</TargetFramework><TargetExt>.rhp</TargetExt><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit><R>/Applications/Rhino 9.app/Contents/Frameworks/RhCore.framework/Versions/A/Resources</R><UseSharedCompilation>false</UseSharedCompilation></PropertyGroup>
+<ItemGroup>
+<Reference Include="RhinoCommon" HintPath="$(R)/RhinoCommon.dll" Private="false"/>
+<Reference Include="Eto" HintPath="$(R)/Eto.dll" Private="false"/>
+<Reference Include="Grasshopper2" HintPath="$(R)/ManagedPlugIns/Grasshopper2Plugin.rhp/Grasshopper2.dll" Private="false"/>
+<Reference Include="GrasshopperIO" HintPath="$(R)/ManagedPlugIns/Grasshopper2Plugin.rhp/GrasshopperIO.dll" Private="false"/>
+<EmbeddedResource Include="atlas.json" />
+</ItemGroup></Project>
