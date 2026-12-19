@@ -1,4 +1,6 @@
-# Grasshopper Tooltip Translate
+# 翻譯蒟蒻 Grasshopper Tooltip Translate
+
+> Rhino GH1 & GH2 電池註釋翻譯蒟蒻電池：把它放上畫布，電池說明就懂中文。
 
 [繁體中文](#繁體中文) | [English](#english) | [日本語](#日本語)
 
@@ -14,7 +16,7 @@ Rhino 9 for macOS 的 Grasshopper 1 與 Grasshopper 2 繁體中文懸停翻譯�
 
 ### 手動安裝與使用
 
-在 Display → Translate 拖入 Tooltip Translate，或雙擊空白處搜尋。圖示是雙對話框和雙向箭頭。不必接線。移除同一畫布最後一顆翻譯電池即可停用。分享含此元件的檔案時，收件人也需要安裝對應外掛。請勿同時啟動舊版 GH2Atlas 面板。
+在 Display → Translate 拖入翻譯蒟蒻 Tooltip Translate，或雙擊空白處搜尋。圖示是一塊帶著笑臉的蒟蒻。不必接線。移除同一畫布最後一顆翻譯電池即可停用。分享含此元件的檔案時，收件人也需要安裝對應外掛。請勿同時啟動舊版 GH2Atlas 面板。
 
 - GH1 使用 dist/GH1/AtlasGH1.gha，加入 Grasshopper 的元件資料夾或自訂載入目錄後重啟。透過原生提示事件加入翻譯。754 筆對照中，667 筆參考 GH2 功能，其餘為補寫的中文簡介。兩代功能可能有差異，請以實際接點及原文為準。
 - GH2 使用 dist/GH2/AtlasTranslate.rhp，在 GH2 自訂外掛管理中加入。內含 1,425 筆資料，透過 GH2 原生提示窗顯示翻譯。電池本體每側最多預覽五個接點，其他請直接懸停。未收錄元件保留原生提示。
@@ -36,11 +38,11 @@ GH1 右鍵點電池、GH2 開啟電池的輸入面板，就能選擇繁體中文
 
 ### 說明顯示方式
 
-GH1 以懸停顯示說明。GH2 可右鍵點 Tooltip Translate，在「說明顯示方式」選擇「懸停顯示」或「右鍵查看」。設定會隨 Grasshopper 文件儲存。右鍵模式下，短按電池即可開啟原生提示窗。
+GH1 以懸停顯示說明。GH2 可右鍵點翻譯蒟蒻 Tooltip Translate，在「說明顯示方式」選擇「懸停顯示」或「右鍵查看」。設定會隨 Grasshopper 文件儲存。右鍵模式下，短按電池即可開啟原生提示窗。
 
 ### 工具列預覽
 
-啟用畫布上的 Tooltip Translate 後，把滑鼠停在 GH1 或 GH2 上方元件工具列或展開清單內的圖示，就能先用目前語系查看圖鑑收錄的元件用途。GH2 的畫布右鍵模式不影響工具列懸停預覽。
+啟用畫布上的翻譯蒟蒻 Tooltip Translate 後，把滑鼠停在 GH1 或 GH2 上方元件工具列或展開清單內的圖示，就能先用目前語系查看圖鑑收錄的元件用途。GH2 的畫布右鍵模式不影響工具列懸停預覽。
 
 ## English
 
@@ -52,7 +54,7 @@ Download the macOS `.yak` package from [GitHub Releases](https://github.com/Zion
 
 ### Manual installation and use
 
-Drag Tooltip Translate onto the canvas from Display → Translate, or double-click an empty area and search for it. The icon shows two speech bubbles and a two-way arrow. No wiring is needed. To turn translation off, remove the last Tooltip Translate component from that canvas. Anyone who receives a file containing this component also needs the matching plug-in. Do not run the old GH2Atlas panel at the same time.
+Drag 翻譯蒟蒻 Tooltip Translate onto the canvas from Display → Translate, or double-click an empty area and search for it. The icon is a smiling block of konjac jelly. No wiring is needed. To turn translation off, remove the last 翻譯蒟蒻 Tooltip Translate component from that canvas. Anyone who receives a file containing this component also needs the matching plug-in. Do not run the old GH2Atlas panel at the same time.
 
 - **GH1:** Add `dist/GH1/AtlasGH1.gha` to the Grasshopper components folder or a custom load folder, then restart. Translations are added through the native tooltip event. Of the 754 entries, 667 are based on GH2 functionality and the rest are separately written Chinese summaries. The two generations may behave differently, so rely on the actual ports and the original text.
 - **GH2:** Add `dist/GH2/AtlasTranslate.rhp` in GH2's custom plug-in manager. It contains 1,425 entries and shows translations in the native GH2 tooltip. The tooltip for a component body previews up to five ports per side; hover over the other ports individually. Components without an entry keep their native tooltip.
@@ -65,11 +67,11 @@ In GH1, right-click the component. In GH2, open the component's input panel. The
 
 ### How descriptions appear
 
-GH1 shows descriptions on hover. In GH2, right-click Tooltip Translate and open **說明顯示方式** (description display), then choose **懸停顯示** (show on hover) or **右鍵查看** (show on right-click). The setting is saved with the Grasshopper document. In right-click mode, a short right-click on a component opens the native tooltip.
+GH1 shows descriptions on hover. In GH2, right-click 翻譯蒟蒻 Tooltip Translate and open **說明顯示方式** (description display), then choose **懸停顯示** (show on hover) or **右鍵查看** (show on right-click). The setting is saved with the Grasshopper document. In right-click mode, a short right-click on a component opens the native tooltip.
 
 ### Toolbar preview
 
-With Tooltip Translate active on the canvas, hover over an icon in the GH1 or GH2 component toolbar, or in an expanded list, to see what a component in the atlas does in the current language. GH2's right-click mode does not affect toolbar previews.
+With 翻譯蒟蒻 Tooltip Translate active on the canvas, hover over an icon in the GH1 or GH2 component toolbar, or in an expanded list, to see what a component in the atlas does in the current language. GH2's right-click mode does not affect toolbar previews.
 
 ### Build and verification
 
@@ -90,7 +92,7 @@ Rhino 9 for macOS の Grasshopper 1 と Grasshopper 2 で使える、ツール�
 
 ### 手動インストールと使い方
 
-Display → Translate から Tooltip Translate をキャンバスにドラッグするか、空白部分をダブルクリックして検索します。アイコンは 2 つの吹き出しと双方向の矢印です。配線は不要です。同じキャンバスにある最後の Tooltip Translate を削除すると、翻訳は無効になります。このコンポーネントを含むファイルを共有する場合は、受け取る側にも対応するプラグインが必要です。旧版の GH2Atlas パネルとは同時に使用しないでください。
+Display → Translate から 翻譯蒟蒻 Tooltip Translate をキャンバスにドラッグするか、空白部分をダブルクリックして検索します。アイコンは笑顔のこんにゃくです。配線は不要です。同じキャンバスにある最後の 翻譯蒟蒻 Tooltip Translate を削除すると、翻訳は無効になります。このコンポーネントを含むファイルを共有する場合は、受け取る側にも対応するプラグインが必要です。旧版の GH2Atlas パネルとは同時に使用しないでください。
 
 - **GH1:** `dist/GH1/AtlasGH1.gha` を Grasshopper のコンポーネントフォルダー、または独自の読み込みフォルダーに追加して再起動します。翻訳は標準のツールチップイベントを通じて追加されます。754 件のうち 667 件は GH2 の機能を参考にしており、残りは個別に書き起こした中国語の概要です。GH1 と GH2 では機能が異なる場合があるため、実際の端子と原文を優先してください。
 - **GH2:** `dist/GH2/AtlasTranslate.rhp` を GH2 のカスタムプラグイン管理画面で追加します。1,425 件のデータを収録し、GH2 標準のツールチップに翻訳を表示します。コンポーネント本体では片側につき最大 5 つの端子を表示します。残りの端子は個別にマウスを重ねて確認してください。未収録のコンポーネントでは標準のツールチップがそのまま表示されます。
@@ -103,11 +105,11 @@ GH1 ではコンポーネントを右クリックし、GH2 ではコンポーネ
 
 ### 説明の表示方法
 
-GH1 ではマウスを重ねると説明が表示されます。GH2 では Tooltip Translate を右クリックし、**說明顯示方式**（説明の表示方法）から **懸停顯示**（マウスを重ねて表示）または **右鍵查看**（右クリックで表示）を選びます。設定は Grasshopper ファイルに保存されます。右クリックモードでは、コンポーネントを短く右クリックすると標準のツールチップが開きます。
+GH1 ではマウスを重ねると説明が表示されます。GH2 では 翻譯蒟蒻 Tooltip Translate を右クリックし、**說明顯示方式**（説明の表示方法）から **懸停顯示**（マウスを重ねて表示）または **右鍵查看**（右クリックで表示）を選びます。設定は Grasshopper ファイルに保存されます。右クリックモードでは、コンポーネントを短く右クリックすると標準のツールチップが開きます。
 
 ### ツールバーでのプレビュー
 
-キャンバス上で Tooltip Translate を有効にした状態で、GH1 または GH2 のコンポーネントツールバーや展開したリストのアイコンにマウスを重ねると、図鑑に収録されたコンポーネントの用途を現在の言語で確認できます。GH2 の右クリックモードは、ツールバーのプレビューには影響しません。
+キャンバス上で 翻譯蒟蒻 Tooltip Translate を有効にした状態で、GH1 または GH2 のコンポーネントツールバーや展開したリストのアイコンにマウスを重ねると、図鑑に収録されたコンポーネントの用途を現在の言語で確認できます。GH2 の右クリックモードは、ツールバーのプレビューには影響しません。
 
 ### ビルドと検証
 

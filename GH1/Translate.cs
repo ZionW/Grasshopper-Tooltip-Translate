@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Text.Json;
 namespace AtlasGH1;
 public sealed class Translate: GH_Component {
- public Translate():base("Tooltip Translate","Translate","中文懸停翻譯，拖入啟用，移除停用。","Display","Translate"){}
+ public Translate():base("翻譯蒟蒻 Tooltip Translate","蒟蒻","Rhino GH1 & GH2 電池註釋翻譯蒟蒻電池。拖入啟用，移除停用。","Display","Translate"){}
  internal int Language {get;private set;}
  protected override void AppendAdditionalComponentMenuItems(System.Windows.Forms.ToolStripDropDown menu){
   base.AppendAdditionalComponentMenuItems(menu);
@@ -32,15 +32,25 @@ public sealed class Translate: GH_Component {
  protected override void SolveInstance(IGH_DataAccess da){}
  protected override Bitmap Icon{
  get{
+ // 蒟蒻：與 GH2 的 32px SVG 同一張圖，縮成 24px
  var b=new Bitmap(24,24);using var g=Graphics.FromImage(b);
  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
- using var rear=new SolidBrush(Color.FromArgb(38,73,113));
- using var front=new SolidBrush(Color.FromArgb(15,128,117));
- g.FillPolygon(rear,new Point[]{new(8,3),new(23,3),new(23,15),new(20,15),new(20,19),new(15,15),new(8,15)});
- g.FillPolygon(front,new Point[]{new(1,7),new(17,7),new(17,19),new(8,19),new(4,23),new(4,19),new(1,19)});
- using var pen=new Pen(Color.White,1.6f);
- g.DrawLines(pen,new Point[]{new(5,13),new(13,13),new(10,10)});
- g.DrawLines(pen,new Point[]{new(13,16),new(5,16),new(8,19)});
+ g.ScaleTransform(0.75f,0.75f);
+ static System.Drawing.Drawing2D.GraphicsPath Round(float x,float y,float w,float h,float r){
+  var p=new System.Drawing.Drawing2D.GraphicsPath();float d=r*2;
+  p.AddArc(x,y,d,d,180,90);p.AddArc(x+w-d,y,d,d,270,90);p.AddArc(x+w-d,y+h-d,d,d,0,90);p.AddArc(x,y+h-d,d,d,90,90);p.CloseFigure();return p;
+ }
+ var outline=Color.FromArgb(74,67,82);var inkColor=Color.FromArgb(43,37,48);
+ using var body=Round(3,4,26,25,6);using var face=Round(3.75f,4.75f,24.5f,20.25f,5.25f);
+ using(var br=new SolidBrush(Color.FromArgb(133,125,144)))g.FillPath(br,body);
+ using(var pen=new Pen(outline,1.5f))g.DrawPath(pen,body);
+ using(var br=new SolidBrush(Color.FromArgb(163,155,173)))g.FillPath(br,face);
+ void Dots(Color c,float r,params (float x,float y)[] at){using var br=new SolidBrush(c);foreach(var (x,y) in at)g.FillEllipse(br,x-r,y-r,r*2,r*2);}
+ Dots(outline,.9f,(20,8.5f),(7,12.5f),(25,13),(8,21.5f),(24,21.5f));
+ Dots(inkColor,1.8f,(11.5f,15.5f),(20.5f,15.5f));
+ using(var blush=new SolidBrush(Color.FromArgb(240,154,168))){g.FillEllipse(blush,7.2f,17.9f,3.6f,2.2f);g.FillEllipse(blush,21.2f,17.9f,3.6f,2.2f);}
+ using(var pen=new Pen(inkColor,1.5f){StartCap=System.Drawing.Drawing2D.LineCap.Round,EndCap=System.Drawing.Drawing2D.LineCap.Round})
+  g.DrawBezier(pen,13.5f,19f,15.17f,20.67f,16.83f,20.67f,18.5f,19f);
  return b;
  }}
  public override void AddedToDocument(GH_Document doc){base.AddedToDocument(doc);Hook.Start();}

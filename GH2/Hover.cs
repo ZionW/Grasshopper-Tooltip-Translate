@@ -41,8 +41,8 @@ internal sealed class Hover : IDisposable {
  if(obj==null)return null;
  var root=obj.FoundingObject??obj;
  icon=root.Icon;
- if(root is Translate && Language>=2)return Language==2?"Tooltip Translate · 翻訳を有効にしています":"Tooltip Translate · 번역 사용 중";
- if(root is Translate)return "中文翻譯已啟用  ·  Tooltip Translate\n停在電池上查看用途與輸入、輸出。停在接點上查看細節。移除本電池可停用翻譯。";
+ if(root is Translate && Language>=2)return Language==2?"翻譯蒟蒻 · 翻訳を有効にしています":"翻譯蒟蒻 · 번역 사용 중";
+ if(root is Translate)return "翻譯蒟蒻已生效  ·  Tooltip Translate\n停在電池上查看用途與輸入、輸出。停在接點上查看細節。移除本電池可停用翻譯。";
  var name=root.Nomen.Name.ToString();
  var row=FindRow(name,root.Nomen.Chapter.ToString(),root.Nomen.Section.ToString());
  if(row==null)return null;

@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 [assembly:Guid("81178D68-426E-4B88-8D22-62453F42F746")]
 namespace AtlasTranslate;
 public sealed class AtlasPlugin:Grasshopper2.Framework.Plugin{
- public override string Name=>"Tooltip Translate";
- public override string Info=>"繁體中文電池與接點翻譯";
+ public override string Name=>"翻譯蒟蒻 Tooltip Translate";
+ public override string Info=>"Rhino GH1 & GH2 電池註釋翻譯蒟蒻電池";
  public override IIcon Icon=>Translate.Glyph;
  public override void OnLoaded(){base.OnLoaded();Service.Start();}
 }
@@ -16,13 +16,16 @@ public sealed class AtlasPlugin:Grasshopper2.Framework.Plugin{
 public sealed class Translate:Component,IContextMenuAware{
  internal static readonly IIcon Glyph=SvgIcon.FromXml("""
  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-   <path fill="#264971" d="M10 3H30V19H26V24L20 19H10Z"/>
-   <path fill="#0F8075" stroke="#F5FBFA" stroke-width="1.2" d="M2 9H23V25H12L6 30V25H2Z"/>
-   <path fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 15H18L15 12M18 20H6L9 23"/>
+   <rect fill="#857D90" stroke="#4A4352" stroke-width="1.5" x="3" y="4" width="26" height="25" rx="6"/>
+   <rect fill="#A39BAD" x="3.75" y="4.75" width="24.5" height="20.25" rx="5.25"/>
+   <g fill="#4A4352"><circle cx="20" cy="8.5" r=".9"/><circle cx="7" cy="12.5" r=".9"/><circle cx="25" cy="13" r=".9"/><circle cx="8" cy="21.5" r=".9"/><circle cx="24" cy="21.5" r=".9"/></g>
+   <circle fill="#2B2530" cx="11.5" cy="15.5" r="1.8"/><circle fill="#2B2530" cx="20.5" cy="15.5" r="1.8"/>
+   <ellipse fill="#F09AA8" cx="9" cy="19" rx="1.8" ry="1.1"/><ellipse fill="#F09AA8" cx="23" cy="19" rx="1.8" ry="1.1"/>
+   <path fill="none" stroke="#2B2530" stroke-width="1.5" stroke-linecap="round" d="M13.5 19Q16 21.5 18.5 19"/>
  </svg>
  """);
  protected override IIcon IconInternal=>Glyph;
- public Translate():base(new Nomen("Tooltip Translate","放入畫布即啟用。開啟電池的輸入面板可直接選擇語系。","Display","Translate",0,Rank.Important,"Tooltip Translate")){}
+ public Translate():base(new Nomen("翻譯蒟蒻 Tooltip Translate","吃下蒟蒻，電池註釋就懂中文。放入畫布即啟用。開啟電池的輸入面板可直接選擇語系。","Display","Translate",0,Rank.Important,"Tooltip Translate")){}
  internal bool RightClick {get;private set;}
  static long sequence;
  internal long LastLanguageChange {get;private set;}
@@ -43,7 +46,7 @@ public sealed class Translate:Component,IContextMenuAware{
  }
  public override void AppendToInputPanel(Grasshopper2.UI.InputPanel.InputPanel panel){
   base.AppendToInputPanel(panel);
-  panel.BeginCategory("Tooltip Translate");
+  panel.BeginCategory("翻譯蒟蒻 Tooltip Translate");
   panel.AddLabel("語系 / Language",true,null);
   var selector=new Eto.Forms.DropDown{DataStore=AtlasLanguage.Labels,SelectedIndex=Array.IndexOf(AtlasLanguage.Values,Language)};
   selector.SelectedIndexChanged+=(_,_)=>{
