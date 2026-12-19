@@ -16,8 +16,8 @@ public sealed class AtlasPlugin:Grasshopper2.Framework.Plugin{
 public sealed class Translate:Component,IContextMenuAware{
  internal static readonly IIcon Glyph=SvgIcon.FromXml("""
  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-   <rect fill="#857D90" stroke="#4A4352" stroke-width="1.5" x="3" y="4" width="26" height="25" rx="6"/>
-   <rect fill="#A39BAD" x="3.75" y="4.75" width="24.5" height="20.25" rx="5.25"/>
+   <path fill="#857D90" stroke="#4A4352" stroke-width="1.5" d="M9 4H23C26.31 4 29 6.69 29 10V23C29 26.31 26.31 29 23 29H9C5.69 29 3 26.31 3 23V10C3 6.69 5.69 4 9 4Z"/>
+   <path fill="#A39BAD" d="M9 4.75H23C25.9 4.75 28.25 7.1 28.25 10V19.75C28.25 22.65 25.9 25 23 25H9C6.1 25 3.75 22.65 3.75 19.75V10C3.75 7.1 6.1 4.75 9 4.75Z"/>
    <g fill="#4A4352"><circle cx="20" cy="8.5" r=".9"/><circle cx="7" cy="12.5" r=".9"/><circle cx="25" cy="13" r=".9"/><circle cx="8" cy="21.5" r=".9"/><circle cx="24" cy="21.5" r=".9"/></g>
    <circle fill="#2B2530" cx="11.5" cy="15.5" r="1.8"/><circle fill="#2B2530" cx="20.5" cy="15.5" r="1.8"/>
    <ellipse fill="#F09AA8" cx="9" cy="19" rx="1.8" ry="1.1"/><ellipse fill="#F09AA8" cx="23" cy="19" rx="1.8" ry="1.1"/>

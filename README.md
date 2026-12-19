@@ -10,7 +10,7 @@
 
 Rhino 9 for macOS 的 Grasshopper 1 與 Grasshopper 2 繁體中文懸停翻譯電池。資料取自 [ZionW 的 Grasshopper 2 電池圖鑑](https://zionw.github.io/grasshopper2-atlas/)。
 
-### 最新版 v0.14
+### 最新版 v0.15
 
 從 [GitHub Releases](https://github.com/ZionW/Grasshopper-Tooltip-Translate/releases/latest) 下載 macOS 的 `.yak` 套件，在 Finder 雙擊，使用 Rhino 9.2 或相容新版安裝。套件同時包含 GH1 與 GH2。安裝後重啟 Rhino。
 
@@ -30,7 +30,7 @@ Rhino 9 for macOS 的 Grasshopper 1 與 Grasshopper 2 繁體中文懸停翻譯�
     dotnet build GH1/AtlasGH1.csproj -c Release
     dotnet build GH2/AtlasTranslate.csproj -c Release
 
-GH1 測試 Divide Curve、Area、Move 的本體與接點。確認原文及數值保留。GH2 測試 Area、Sort、Churn，早期版本曾驗證懸停與停用行為。v0.14 已編譯，原生提示窗的顯示仍待 Rhino 介面驗證。尚未逐一驗證所有元件或其他 Rhino 版本。
+GH1 測試 Divide Curve、Area、Move 的本體與接點。確認原文及數值保留。GH2 測試 Area、Sort、Churn，早期版本曾驗證懸停與停用行為。v0.15 已在 Rhino 9 中確認電池名稱與 GH1、GH2 圖示正常繪製，原生提示窗的顯示仍待 Rhino 介面驗證。尚未逐一驗證所有元件或其他 Rhino 版本。
 
 ### 語系
 
@@ -48,7 +48,7 @@ GH1 以懸停顯示說明。GH2 可右鍵點翻譯蒟蒻 Tooltip Translate，在
 
 A tooltip translation component for Grasshopper 1 and Grasshopper 2 in Rhino 9 for macOS. It shows component descriptions in Traditional Chinese, Japanese or Korean when you hover over them. The data comes from [ZionW's Grasshopper 2 component atlas](https://zionw.github.io/grasshopper2-atlas/).
 
-### Latest version: v0.14
+### Latest version: v0.15
 
 Download the macOS `.yak` package from [GitHub Releases](https://github.com/ZionW/Grasshopper-Tooltip-Translate/releases/latest), double-click it in Finder and install it with Rhino 9.2 or a later compatible version. The package includes both the GH1 and GH2 plug-ins. Restart Rhino after installation.
 
@@ -80,13 +80,13 @@ Building requires the .NET 10 SDK and references `/Applications/Rhino 9.app` by 
     dotnet build GH1/AtlasGH1.csproj -c Release
     dotnet build GH2/AtlasTranslate.csproj -c Release
 
-GH1 was tested on the bodies and ports of Divide Curve, Area and Move, confirming that the original text and values are preserved. GH2 was tested with Area, Sort and Churn; hover and disable behaviour was verified in earlier versions. v0.14 compiles, but its native tooltip display has yet to be verified in the Rhino interface. Not every component or other Rhino version has been tested.
+GH1 was tested on the bodies and ports of Divide Curve, Area and Move, confirming that the original text and values are preserved. GH2 was tested with Area, Sort and Churn; hover and disable behaviour was verified in earlier versions. In v0.15 the component names and the GH1 and GH2 icons were checked in Rhino 9, but the native tooltip display has yet to be verified in the Rhino interface. Not every component or other Rhino version has been tested.
 
 ## 日本語
 
 Rhino 9 for macOS の Grasshopper 1 と Grasshopper 2 で使える、ツールチップ翻訳コンポーネントです。コンポーネントにマウスを重ねると、説明を繁体字中国語、日本語、韓国語で表示します。データは [ZionW の Grasshopper 2 コンポーネント図鑑](https://zionw.github.io/grasshopper2-atlas/)に基づいています。
 
-### 最新版 v0.14
+### 最新版 v0.15
 
 [GitHub Releases](https://github.com/ZionW/Grasshopper-Tooltip-Translate/releases/latest) から macOS 用の `.yak` パッケージをダウンロードし、Finder でダブルクリックして、Rhino 9.2 以降の互換バージョンでインストールしてください。GH1 用と GH2 用の両方が含まれています。インストール後は Rhino を再起動してください。
 
@@ -118,4 +118,4 @@ GH1 ではマウスを重ねると説明が表示されます。GH2 では 翻�
     dotnet build GH1/AtlasGH1.csproj -c Release
     dotnet build GH2/AtlasTranslate.csproj -c Release
 
-GH1 では Divide Curve、Area、Move の本体と端子をテストし、原文と数値が保持されることを確認しました。GH2 では Area、Sort、Churn をテストし、以前のバージョンでホバー表示と無効化の動作を確認しています。v0.14 はコンパイル済みですが、標準ツールチップの表示は Rhino の画面上でまだ検証していません。すべてのコンポーネントや、ほかの Rhino バージョンを個別に検証したわけではありません。
+GH1 では Divide Curve、Area、Move の本体と端子をテストし、原文と数値が保持されることを確認しました。GH2 では Area、Sort、Churn をテストし、以前のバージョンでホバー表示と無効化の動作を確認しています。v0.15 では Rhino 9 でコンポーネント名と GH1・GH2 のアイコンが正しく描画されることを確認しましたが、標準ツールチップの表示は Rhino の画面上でまだ検証していません。すべてのコンポーネントや、ほかの Rhino バージョンを個別に検証したわけではありません。
