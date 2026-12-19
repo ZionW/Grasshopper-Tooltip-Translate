@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/konjac-icon.svg" width="128" alt="翻譯蒟蒻 icon"></p>
+
 # 翻譯蒟蒻 Grasshopper Tooltip Translate
 
 > Rhino GH1 & GH2 電池註釋翻譯蒟蒻電池：把它放上畫布，電池說明就懂中文。
